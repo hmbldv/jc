@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# The one command that says whether this repo is healthy. People, CI and agents all run it.
+set -euo pipefail; cd "$(dirname "$0")/.."
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+scripts/wrap-check

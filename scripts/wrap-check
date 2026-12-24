@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Is the context another session would start from present, short and current?
+# Usage: scripts/wrap-check [max commits since the last wrap, default 5]
+set -u; max=${1:-5}; cd "$(git rev-parse --show-toplevel)" || exit 2
+now=docs/context/NOW.md; f=0; bad(){ echo "FAIL wrap: $1"; f=1; }
+if [ ! -f $now ]; then bad "$now is missing"; else
+  for h in Outcome State Next Open; do grep -q "^## $h" $now || bad "$now has no '$h' section"; done
+  [ "$(wc -l < $now)" -le 40 ] || bad "$now is over 40 lines"
+fi
+[ -f docs/context/decisions.md ] || bad "docs/context/decisions.md is missing"
+for s in docs/context/sessions/*.md; do [ -e "$s" ] || continue
+  grep -qE '^tags: \[[^]]+\]' "$s" || bad "$s has no tags"
+  for h in Did Decided Learned Open; do grep -q "^## $h" "$s" || bad "$s has no '$h' section"; done
+  [ "$(wc -l < "$s")" -le 40 ] || bad "$s is over 40 lines"
+done
+last=$(git log -1 --format=%H -- $now)
+if [ -n "$last" ]; then n=$(git rev-list --count --no-merges "$last"..HEAD); [ "$n" -lt "$max" ] || bad "$n commits since the last wrap"; fi
+[ $f = 0 ] && echo "PASS wrap"; exit $f
